@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.security.SecureRandom;
 import java.util.Date;
 import java.util.UUID;
 
@@ -26,10 +27,12 @@ public class DatabaseInitConfig {
                                           SettingsRepository settingsRepository,
                                           PasswordEncoder passwordEncoder,
                                           @Value("${app.admin.email:admin@school.edu}") String adminEmail,
-                                          @Value("${app.admin.password:admin123}") String adminPassword) {
+                                          @Value("${app.admin.password:}") String configuredPassword) {
         return args -> {
             // 1. First run: create the initial admin account.
             if (userRepository.count() == 0) {
+                boolean generated = configuredPassword == null || configuredPassword.isBlank();
+                String adminPassword = generated ? randomPassword() : configuredPassword;
                 User admin = new User();
                 admin.setId(UUID.randomUUID().toString());
                 admin.setEmail(adminEmail.trim().toLowerCase());
@@ -40,8 +43,9 @@ public class DatabaseInitConfig {
                 admin.setCreatedAt(new Date());
                 userRepository.save(admin);
                 log.info("Created initial admin account {}", admin.getEmail());
-                if ("admin123".equals(adminPassword)) {
-                    log.warn("The admin account uses the default password 'admin123'. Set ADMIN_PASSWORD or change it after logging in.");
+                if (generated) {
+                    log.warn("ADMIN_PASSWORD is not set, so the admin account got this generated password: {} "
+                            + "It is shown only once. Change it after logging in, or set ADMIN_PASSWORD.", adminPassword);
                 }
             }
 
@@ -60,5 +64,15 @@ public class DatabaseInitConfig {
                 settingsRepository.save(Settings.defaults());
             }
         };
+    }
+
+    private static String randomPassword() {
+        String chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+        SecureRandom random = new SecureRandom();
+        StringBuilder password = new StringBuilder();
+        for (int i = 0; i < 16; i++) {
+            password.append(chars.charAt(random.nextInt(chars.length())));
+        }
+        return password.toString();
     }
 }
