@@ -108,7 +108,7 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:8080> and sign in with **admin@school.edu / admin123**. Change this password on the Users page.
+Open <http://localhost:8080> and sign in as **admin@school.edu** with the `ADMIN_PASSWORD` from your `.env`. If you didn't set one, the backend generates a password on first start and prints it once in its log. Change it on the Users page.
 
 > The camera only works on `localhost` or over HTTPS. That's a browser rule, not an app limitation.
 
